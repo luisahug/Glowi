@@ -8,6 +8,16 @@
         (Titulo: "Próximos", Itens: Model.Proximos),
         (Titulo: "Histórico", Itens: Model.Historico)
     };
+
+    var modalCancelar = new Glowi.Models.ViewModels.ModalConfirmacaoViewModel
+    {
+        Id = "modalCancelar",
+        Titulo = "Cancelar agendamento?",
+        Texto = "O horário será liberado para outros(as) clientes. Essa ação não pode ser desfeita.",
+        Icone = "bi-calendar-x",
+        Manter = "Manter",
+        Confirmar = "Sim, cancelar"
+    };
 }
 
 <div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
@@ -20,6 +30,59 @@
 
 <partial name="_Alertas" />
 
+@if (Model.AvisosCancelamento.Any())
+{
+    var varios = Model.AvisosCancelamento.Count > 1;
+
+    <div class="alert alert-warning alert-dismissible fade show d-flex gap-2" role="alert">
+        <i class="bi bi-calendar-x-fill"></i>
+        <div>
+            <div class="fw-semibold">
+                @(varios ? "Alguns agendamentos foram cancelados pelo(a) profissional" : "Um agendamento foi cancelado pelo(a) profissional")
+            </div>
+            <div class="small mb-1">O(a) profissional não vai atender @(varios ? "nesses horários" : "nesse horário"). Você pode agendar outro horário quando quiser.</div>
+            <ul class="mb-0 small">
+                @foreach (var a in Model.AvisosCancelamento)
+                {
+                    <li>
+                        @a.Servico?.Nome com @a.Profissional?.Usuario?.Nome ·
+                        @Horario.ParaBrasilia(a.Inicio).ToString("dddd, dd/MM 'às' HH:mm")
+                    </li>
+                }
+            </ul>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+}
+
+@if (Model.AvisosLiberados.Any())
+{
+    var varios = Model.AvisosLiberados.Count > 1;
+
+    <div class="alert alert-success alert-dismissible fade show d-flex gap-2" role="alert">
+        <i class="bi bi-bell-fill"></i>
+        <div>
+            <div class="fw-semibold">
+                @(varios ? "Horários que você queria liberaram!" : "Um horário que você queria liberou!")
+            </div>
+            <div class="small mb-1">Agende logo: outra pessoa também pode reservar.</div>
+            <ul class="mb-0 small">
+                @foreach (var h in Model.AvisosLiberados)
+                {
+                    var inicioDesejado = Horario.ParaBrasilia(h.Inicio);
+                    <li>
+                        @h.Servico?.Nome com @h.Profissional?.Usuario?.Nome ·
+                        @inicioDesejado.ToString("dddd, dd/MM 'às' HH:mm") ·
+                        <a class="alert-link" asp-action="RevisarAgendamento" asp-route-servicoId="@h.ServicoId"
+                           asp-route-inicio="@inicioDesejado.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)">Agendar agora</a>
+                    </li>
+                }
+            </ul>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+}
+
 @if (!Model.Proximos.Any())
 {
     <div class="empty-state mb-4">
@@ -27,6 +90,8 @@
         <p>Você não tem agendamentos marcados.</p>
         <a class="btn btn-sm btn-outline-primary mt-3" asp-controller="Profissionais" asp-action="Index">Ver profissionais</a>
     </div>
+
+    <partial name="_ListaEspera" model="Model.HorariosDesejados" />
 }
 
 @foreach (var secao in secoes.Where(s => s.Itens.Any()))
@@ -51,18 +116,34 @@
                                 <text>· @a.Profissional.Telefone</text>
                             }
                         </div>
+                        @if (a.Profissional?.EnderecoCompleto is string endereco)
+                        {
+                            <div class="text-muted small"><i class="bi bi-geo-alt me-1"></i>@endereco</div>
+                        }
                         <div class="mt-2"><partial name="_StatusAgendamento" model="a" /></div>
                     </div>
 
                     @if (a.EmAberto)
                     {
-                        <form method="post" asp-action="Cancelar" asp-route-id="@a.AgendamentoId"
-                              onsubmit="return confirm('Cancelar este agendamento?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
-                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#modalCancelar"
+                                data-acao="@Url.Action("Cancelar", new { id = a.AgendamentoId })"
+                                data-resumo="@a.Servico?.Nome"
+                                data-quando="@inicio.ToString("dddd, dd/MM 'às' HH:mm")"
+                                data-pessoa="com @a.Profissional?.Usuario?.Nome">
+                            Cancelar
+                        </button>
                     }
                 </div>
             </div>
         }
     </div>
+
+    @* lista de espera fica entre os próximos e o histórico *@
+    @if (secao.Titulo == "Próximos")
+    {
+        <partial name="_ListaEspera" model="Model.HorariosDesejados" />
+    }
 }
+
+<partial name="_ModalConfirmacao" model="modalCancelar" />

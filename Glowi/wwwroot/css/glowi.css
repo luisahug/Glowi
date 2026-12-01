@@ -6,6 +6,7 @@
    1. Tokens (cores, raios, sombras, fonte)
    2. Base
    3. App bar (cabeçalho)
+   3b. Navegação (sidebar no desktop, barra inferior no celular)
    4. Títulos de página
    5. Botões
    6. Cards e tiles (atalhos da tela inicial)
@@ -162,6 +163,166 @@ a {
         border-radius: .65rem;
         box-shadow: 0 4px 12px -4px rgba(109, 40, 217, .6);
     }
+
+/* 3b. Navegação: sidebar (desktop) e barra inferior (celular) -------------- */
+:root {
+    --glowi-sidebar: 15rem;
+    --glowi-tabbar: 4rem;
+}
+
+.app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    width: var(--glowi-sidebar);
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0 .9rem 1.25rem;
+    background: var(--glowi-surface);
+    border-right: 1px solid var(--glowi-border);
+    overflow-y: auto;
+}
+
+    .app-sidebar .app-brand {
+        min-height: 3.75rem;
+        margin: 0 .5rem;
+    }
+
+.app-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.app-sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .65rem .85rem;
+    border-radius: var(--glowi-radius-sm);
+    color: var(--glowi-text);
+    font-weight: 600;
+    transition: background-color var(--glowi-transition), color var(--glowi-transition);
+}
+
+    .app-sidebar-link i {
+        font-size: 1.15rem;
+        color: var(--glowi-muted);
+        transition: color var(--glowi-transition);
+    }
+
+    .app-sidebar-link:hover {
+        background: var(--glowi-50);
+        color: var(--glowi-700);
+    }
+
+    .app-sidebar-link.active {
+        background: var(--glowi-100);
+        color: #6d28d9;
+    }
+
+        .app-sidebar-link:hover i,
+        .app-sidebar-link.active i {
+            color: #6d28d9;
+        }
+
+.app-tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-top: 1px solid var(--glowi-border);
+}
+
+.app-tab {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .15rem;
+    min-width: 0;
+    height: var(--glowi-tabbar);
+    color: var(--glowi-muted);
+    font-size: .7rem;
+    font-weight: 600;
+}
+
+    .app-tab.active {
+        color: #6d28d9;
+    }
+
+.app-tab-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 1.85rem;
+    border-radius: 1rem;
+    font-size: 1.2rem;
+    transition: background-color var(--glowi-transition);
+}
+
+.app-tab.active .app-tab-icon {
+    background: var(--glowi-100);
+}
+
+.app-tab-label {
+    max-width: 100%;
+    padding: 0 .15rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-tab-badge {
+    position: absolute;
+    top: -.2rem;
+    right: .3rem;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 .3rem;
+    border-radius: 1rem;
+    background: var(--bs-danger);
+    box-shadow: 0 0 0 2px #fff;
+    color: #fff;
+    font-size: .65rem;
+    font-weight: 700;
+    line-height: 1.1rem;
+    text-align: center;
+}
+
+/* espaço para a barra inferior não cobrir o fim da página */
+.com-nav .app-main {
+    padding-bottom: calc(var(--glowi-tabbar) + 1.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 992px) {
+    body.com-nav {
+        padding-left: var(--glowi-sidebar);
+    }
+
+    .com-nav .app-main {
+        padding-bottom: 2.5rem;
+    }
+
+    /* a logo fica na sidebar; no topo sobra só o menu da conta, à direita */
+    .com-nav .app-bar-inner {
+        justify-content: flex-end;
+    }
+}
 
 /* 4. Títulos de página ----------------------------------------------------- */
 .page-header {
@@ -365,6 +526,21 @@ a.card, button.card {
         transform: translateY(-2px);
         box-shadow: var(--glowi-shadow);
         border-color: var(--glowi-200);
+    }
+
+/* Área clicável dentro de um card que tem outras ações (ex.: corpo edita, rodapé tem botões) */
+.card-acao {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0;
+    transition: background-color var(--glowi-transition);
+}
+
+    .card-acao:hover {
+        background: var(--glowi-50);
     }
 
 /* Card tracejado para "adicionar novo" */
@@ -776,6 +952,41 @@ a.card, button.card {
     }
 }
 
+/* Setas de rolagem horizontal (ex.: abas de Minha conta no celular) */
+.rolagem-setas {
+    position: relative;
+}
+
+.rolagem-seta {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--glowi-border);
+    border-radius: 50%;
+    background: var(--glowi-surface);
+    box-shadow: var(--glowi-shadow);
+    color: var(--glowi-700);
+    transform: translateY(-50%);
+}
+
+    .rolagem-seta[hidden] {
+        display: none;
+    }
+
+.rolagem-seta-esq {
+    left: -.35rem;
+}
+
+.rolagem-seta-dir {
+    right: -.35rem;
+}
+
 .dropdown-menu {
     --bs-dropdown-border-color: var(--glowi-border);
     --bs-dropdown-border-radius: var(--glowi-radius);
@@ -821,6 +1032,7 @@ a.card, button.card {
 .icon-box-amber { background: #fef3c7; color: #b45309; }
 .icon-box-teal { background: #ccfbf1; color: #0f766e; }
 .icon-box-blue { background: #e0e7ff; color: #4338ca; }
+.icon-box-danger { background: #ffe4e6; color: #be123c; }
 
 /* Avatar com iniciais */
 .avatar {
@@ -875,6 +1087,96 @@ button.avatar {
         margin-bottom: 0;
     }
 
+/* Imagens dos serviços: área de upload com prévia, galeria da profissional e carrossel da cliente */
+.upload-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 2px dashed var(--glowi-300);
+    border-radius: var(--glowi-radius);
+    background: var(--glowi-50);
+    color: var(--glowi-700);
+    font-weight: 600;
+    font-size: .875rem;
+    text-align: center;
+    cursor: pointer;
+}
+
+    .upload-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.galeria-imagem {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: var(--glowi-50);
+}
+
+.servico-carrossel {
+    overflow: hidden;
+    border-radius: var(--glowi-radius);
+    background: var(--glowi-50);
+}
+
+    .servico-carrossel .carousel-item img {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+    }
+
+    .servico-carrossel .carousel-caption {
+        right: 0;
+        bottom: 0;
+        left: 0;
+        padding: 1.5rem 1rem .75rem;
+        background: linear-gradient(transparent, rgba(30, 27, 46, .75));
+        font-size: .875rem;
+        text-align: left;
+    }
+
+    .servico-carrossel .carousel-indicators {
+        margin-bottom: .5rem;
+    }
+
+    /* com legenda, os indicadores sobem para não ficar em cima do texto */
+    .servico-carrossel.com-legenda .carousel-indicators {
+        top: .5rem;
+        bottom: auto;
+    }
+
+/* no web o carrossel vira um card compacto em vez de ocupar a largura toda */
+@media (min-width: 768px) {
+    .servico-carrossel {
+        max-width: 320px;
+        box-shadow: 0 2px 8px rgba(30, 27, 46, .08);
+    }
+
+        .servico-carrossel .carousel-item img {
+            aspect-ratio: 4 / 3;
+        }
+
+        .servico-carrossel .carousel-caption {
+            padding: 1rem .75rem .5rem;
+            font-size: .8rem;
+        }
+
+        .servico-carrossel .carousel-control-prev,
+        .servico-carrossel .carousel-control-next {
+            width: 2.5rem;
+        }
+
+        .servico-carrossel .carousel-control-prev-icon,
+        .servico-carrossel .carousel-control-next-icon {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+}
+
 /* Chips de horário (seleção de horário livre) */
 .slot-grid {
     display: grid;
@@ -887,6 +1189,109 @@ button.avatar {
     .slot-grid form .btn {
         width: 100%;
     }
+
+/* Horário ocupado (lista de espera): tracejado e apagado, com "Avise-me" embaixo */
+.slot-ocupado,
+.slot-espera {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+    gap: .1rem;
+}
+
+    .slot-ocupado small,
+    .slot-espera small {
+        font-size: .68rem;
+        font-weight: 600;
+    }
+
+.slot-ocupado {
+    color: var(--glowi-muted);
+    background: transparent;
+    border: 1px dashed var(--glowi-300);
+}
+
+    .slot-ocupado:hover,
+    .slot-ocupado:focus-visible {
+        color: var(--glowi-700);
+        background: var(--glowi-50);
+        border-color: var(--glowi-500);
+    }
+
+.slot-espera.disabled {
+    color: var(--glowi-pink);
+    background: #fdf2f8;
+    border: 1px solid #fbcfe8;
+    opacity: 1;
+}
+
+/* Chips de filtro (ex.: tipo de profissional): uma linha com rolagem no celular */
+.chips {
+    display: flex;
+    gap: .5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: .15rem;
+}
+
+    .chips::-webkit-scrollbar {
+        display: none;
+    }
+
+.chip {
+    flex-shrink: 0;
+    padding: .4rem .9rem;
+    border: 1px solid var(--glowi-border);
+    border-radius: 2rem;
+    background: var(--glowi-surface);
+    color: var(--glowi-text);
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color var(--glowi-transition), background-color var(--glowi-transition);
+}
+
+    .chip:hover {
+        border-color: var(--glowi-300);
+        color: var(--glowi-700);
+    }
+
+    .chip.active {
+        border-color: #6d28d9;
+        background: #6d28d9;
+        color: #fff;
+    }
+
+/* Painel de filtros (offcanvas) */
+.offcanvas {
+    --bs-offcanvas-width: 360px;
+    background: var(--glowi-surface);
+}
+
+.offcanvas-footer {
+    display: flex;
+    gap: .5rem;
+    padding: 1rem;
+    border-top: 1px solid var(--glowi-border);
+}
+
+.filtro-secao + .filtro-secao {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--glowi-border);
+}
+
+.filtro-titulo {
+    display: block;
+    margin-bottom: .75rem;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--glowi-muted);
+}
 
 /* Preço em destaque */
 .price {
@@ -937,3 +1342,32 @@ button.avatar {
         transition: none;
     }
 }
+
+/* Barra de localização da busca ("Perto de ... · até 15 km") */
+.local-bar {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem .9rem;
+    border: 1px solid var(--glowi-border);
+    border-radius: var(--glowi-radius);
+    background: var(--glowi-gradient-soft);
+    font-size: .875rem;
+}
+
+    .local-bar > .bi {
+        color: var(--glowi-600);
+    }
+
+/* Campos de endereço da profissional (cadastro e perfil) */
+.endereco-campos {
+    padding: 1rem;
+    border: 1px dashed var(--glowi-200);
+    border-radius: var(--glowi-radius);
+    background: var(--glowi-50);
+}
+
+    .endereco-campos legend {
+        float: none;
+        width: auto;
+    }

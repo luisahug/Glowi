@@ -3,6 +3,8 @@
 
 using Glowi.Data;
 using Glowi.Models;
+using Glowi.Models.ViewModels;
+using Glowi.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -30,6 +32,7 @@ public class RegisterModel : PageModel
     private readonly IUserEmailStore<ApplicationUser> _emailStore;
     private readonly ILogger<RegisterModel> _logger;
     private readonly ApplicationDbContext _context;
+    private readonly GeolocalizacaoService _geo;
 
     public RegisterModel(
         UserManager<ApplicationUser> userManager,
@@ -37,7 +40,8 @@ public class RegisterModel : PageModel
         SignInManager<ApplicationUser> signInManager,
         ILogger<RegisterModel> logger,
         IEmailSender emailSender,
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        GeolocalizacaoService geo)
     {
         _userManager = userManager;
         _userStore = userStore;
@@ -45,6 +49,7 @@ public class RegisterModel : PageModel
         _signInManager = signInManager;
         _logger = logger;
         _context = context;
+        _geo = geo;
     }
 
     /// <summary>
@@ -76,8 +81,8 @@ public class RegisterModel : PageModel
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessage = "Informe seu email.")]
+        [EmailAddress(ErrorMessage = "Informe um email válido.")]
         [Display(Name = "Email")]
         public string Email { get; set; } = default!;
 
@@ -85,7 +90,7 @@ public class RegisterModel : PageModel
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
-        [Required]
+        [Required(ErrorMessage = "Informe uma senha.")]
         [StringLength(100, ErrorMessage = "A {0} deve ter pelo menos {2} e no máximo {1} caracteres.", MinimumLength = 6)]
         [DataType(DataType.Password)]
         [Display(Name = "Senha")]
@@ -100,11 +105,11 @@ public class RegisterModel : PageModel
         [Compare("Password", ErrorMessage = "Senha e confirmação não conferem.")]
         public string? ConfirmPassword { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Informe seu nome.")]
         [Display(Name = "Nome")]
         public string Nome { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Escolha se você é cliente ou profissional.")]
         [Display(Name = "Tipo")] //profissional ou cliente
         public string Tipo { get; set; }
 
@@ -117,6 +122,7 @@ public class RegisterModel : PageModel
 
         [Display(Name = "Sobre você")]
         public string? Biografia { get; set; }
+        public EnderecoInput Endereco { get; set; } = new();
     }
 
 
@@ -129,10 +135,18 @@ public class RegisterModel : PageModel
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
     {
         returnUrl ??= Url.Content("~/");
-        ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+        ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();        if (Input.Tipo != "Cliente" && Input.Tipo != "Profissional")
+            ModelState.AddModelError("Input.Tipo", "Escolha se você é cliente ou profissional.");
 
         if (Input.Tipo == "Profissional" && string.IsNullOrWhiteSpace(Input.Especialidade))
             ModelState.AddModelError("Input.Especialidade", "Informe sua especialidade.");
+
+        if (Input.Tipo != "Profissional")
+        {
+            foreach (var chave in ModelState.Keys.Where(k => k.StartsWith("Input.Endereco.")).ToList())
+                ModelState.Remove(chave);
+            Input.Endereco = new();
+        }
 
         if (ModelState.IsValid)
         {
@@ -146,9 +160,6 @@ public class RegisterModel : PageModel
             if (result.Succeeded)
             {
                 _logger.LogInformation("User created a new account with password.");
-
-                if (Input.Tipo != "Cliente" && Input.Tipo != "Profissional")
-                    return BadRequest();
 
                 await _userManager.AddToRoleAsync(user, Input.Tipo);
 
@@ -171,13 +182,15 @@ public class RegisterModel : PageModel
                 }
                 else
                 {
-                    _context.Profissionais.Add(new Profissional
+                    var profissional = new Profissional
                     {
                         UsuarioId = user.Id,
                         Telefone = Input.Telefone,
                         Especialidade = Input.Especialidade,
                         Biografia = Input.Biografia
-                    });
+                    };
+                    await _geo.AplicarEnderecoAsync(profissional, Input.Endereco);
+                    _context.Profissionais.Add(profissional);
                 }
 
                 await _context.SaveChangesAsync();
